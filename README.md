@@ -29,3 +29,8 @@ Copy-Item .env.example .env
 Open http://localhost:8000/docs and try `POST /chat`.
 
 To use another OpenAI-compatible provider, change the values in `.env`.
+
+
+NB: Lock dependencies with hashes
+The locked versions don't update themselves, so they miss security fixes until you regenerate the files. 
+pip-audit warns you when a locked version becomes vulnerable. To update, run the two uv commands again with --upgrade and open a pull request.
