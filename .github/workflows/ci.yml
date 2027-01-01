@@ -22,7 +22,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install
-        run: pip install -r requirements-dev.txt bandit==1.9.4 pip-audit==2.10.1
+        run: pip install -r requirements-dev.txt
 
       - name: Tests
         run: python -m pytest
