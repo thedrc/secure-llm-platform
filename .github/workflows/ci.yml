@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install
+        run: pip install -r requirements-dev.txt bandit==1.9.4 pip-audit==2.10.1
+
+      - name: Tests
+        run: python -m pytest
+
+      - name: Code security scan
+        run: bandit -r app
+
+      - name: Dependency vulnerability scan
+        run: pip-audit -r requirements.txt
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Secret scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          exit-code: "1"
+
+      - name: Build image
+        run: docker build -t secure-llm-platform:ci .
+
+      - name: Start the container and check it is healthy
+        run: |
+          docker run -d --name llm-api secure-llm-platform:ci
+          for i in $(seq 1 30); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' llm-api)
+            if [ "$status" = "healthy" ]; then
+              test "$(docker exec llm-api id -u)" = "10001"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs llm-api
+          exit 1
+
+      - name: Image vulnerability scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: secure-llm-platform:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
