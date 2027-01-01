@@ -16,6 +16,7 @@ app = FastAPI(title="Secure LLM Platform")
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    temperature: float | None = Field(default=None, ge=0, le=2)
 
 
 class ChatResponse(BaseModel):
@@ -37,7 +38,7 @@ async def health() -> dict[str, str]:
 async def chat(request: ChatRequest, llm: Annotated[LLMClient, Depends(get_llm)]) -> ChatResponse:
     # Callers get a generic error. The reason goes to our logs, never the prompt.
     try:
-        answer = await llm.chat(request.message)
+        answer = await llm.chat(request.message, request.temperature)
     except LLMTimeout as error:
         logger.warning("LLM call failed: %s", error)
         raise HTTPException(504, "The model took too long to answer") from error

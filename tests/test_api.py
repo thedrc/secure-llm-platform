@@ -77,3 +77,30 @@ def test_timeout_gives_504(api):
         raise httpx.ReadTimeout("too slow", request=request)
 
     assert api(provider).post("/chat", json={"message": "Hi"}).status_code == 504
+
+
+@pytest.mark.parametrize("temperature", [0, 0.7, 2])
+def test_temperature_reaches_the_provider(api, temperature):
+    def provider(request):
+        body = json.loads(request.content)
+        assert body["temperature"] == temperature
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hello!"}}]})
+
+    response = api(provider).post("/chat", json={"message": "Hi", "temperature": temperature})
+    assert response.status_code == 200
+
+
+@pytest.mark.parametrize("temperature", [-0.1, 2.1])
+def test_bad_temperature_never_reaches_the_provider(api, temperature):
+    response = api(must_not_be_called).post(
+        "/chat", json={"message": "Hi", "temperature": temperature}
+    )
+    assert response.status_code == 422
+
+
+def test_temperature_is_not_sent_when_left_out(api):
+    def provider(request):
+        assert "temperature" not in json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hello!"}}]})
+
+    assert api(provider).post("/chat", json={"message": "Hi"}).status_code == 200
