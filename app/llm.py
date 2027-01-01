@@ -18,7 +18,7 @@ class LLMClient:
         self.settings = settings
         self.transport = transport  # tests pass a fake one here
 
-    async def chat(self, message: str) -> str:
+    async def chat(self, message: str, temperature: float | None = None) -> str:
         headers = {}
         key = self.settings.llm_api_key.get_secret_value()
         if key:
@@ -29,6 +29,8 @@ class LLMClient:
             "model": self.settings.llm_model,
             "messages": [{"role": "user", "content": message}],
         }
+        if temperature is not None:
+            body["temperature"] = temperature
 
         try:
             async with httpx.AsyncClient(
