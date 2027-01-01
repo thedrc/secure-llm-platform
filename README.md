@@ -5,7 +5,7 @@ A platform for running LLM applications safely in production, built in small ste
 ## Status
 
 - [x] Step 1: API that calls an LLM, with tests
-- [ ] Step 2: Docker image and CI pipeline
+- [x] Step 2: Docker image and CI pipeline
 - [ ] Step 3: Model gateway on Kubernetes, deployed with Terraform
 - [ ] Step 4: Tracing and automated evaluation
 - [ ] Step 5: RAG service
