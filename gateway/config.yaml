@@ -1,0 +1,9 @@
+model_list:
+  - model_name: chat-default
+    litellm_params:
+      model: openai/llama3.2
+      api_base: os.environ/OLLAMA_BASE_URL
+      api_key: not-needed
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

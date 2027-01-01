@@ -1,0 +1,26 @@
+services:
+  gateway:
+    image: ghcr.io/berriai/litellm:v1.114.3@sha256:7a0601d48a654c4712630e5aa91a3c1cf65194b5dbf9d91a29922e91a064021a
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set it in .env}
+      OLLAMA_BASE_URL: http://host.docker.internal:11434/v1
+    volumes:
+      - ./gateway/config.yaml:/etc/litellm/config.yaml:ro
+    ports:
+      - "127.0.0.1:4000:4000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  api:
+    build: .
+    image: secure-llm-platform:dev
+    depends_on: [gateway]
+    environment:
+      LLM_BASE_URL: http://gateway:4000/v1
+      LLM_MODEL: chat-default
+      LLM_API_KEY: ${LITELLM_MASTER_KEY:?Set it in .env}
+    ports:
+      - "127.0.0.1:8000:8000"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
